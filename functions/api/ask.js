@@ -1,13 +1,10 @@
 /**
  * Cloudflare Pages Functions: /api/ask
- * 브라우저에서 API 키가 노출되지 않도록 환경변수(GEMINI_API_KEY)로
- * Gemini API를 대신 호출해 주는 서버리스 중계 코드입니다.
  */
 
 export async function onRequestPost(context) {
     const { request, env } = context;
 
-    // 1. 환경변수에 GEMINI_API_KEY가 설정되어 있는지 확인
     const apiKey = env.GEMINI_API_KEY;
     if (!apiKey) {
         return new Response(
@@ -17,7 +14,6 @@ export async function onRequestPost(context) {
     }
 
     try {
-        // 2. 프론트엔드에서 보낸 systemPrompt, userQuery 파싱
         const body = await request.json();
         const { systemPrompt, userQuery } = body;
 
@@ -28,14 +24,18 @@ export async function onRequestPost(context) {
             );
         }
 
-        // 3. Gemini API 호출
+        // Red Flag AI 정밀 판정 지침을 시스템 프롬프트에 자동 추가
+        const enhancedSystemPrompt = `${systemPrompt || ''}
+
+[응급 신호 판정 규칙]
+- 사용자의 입력 내용 중 대소변 장애, 회음부 감각 저하, 발목·다리 힘 빠짐(마비) 등 실제 응급 신경 압박 증상이 '있다고 호소하는 경우'에만 응답 맨 마지막 줄에 [[RED_FLAG:TRUE]]를 적으세요.
+- "마비는 없습니다", "대소변은 정상입니다" 같은 부정 표현이거나 단순 위험 신호 안내일 경우에는 반드시 [[RED_FLAG:FALSE]]를 적으세요.`;
+
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
         const payload = {
             contents: [{ parts: [{ text: userQuery }] }],
-            systemInstruction: systemPrompt
-                ? { parts: [{ text: systemPrompt }] }
-                : undefined,
+            systemInstruction: { parts: [{ text: enhancedSystemPrompt }] },
             generationConfig: {
                 temperature: 0.3,
             }
@@ -49,18 +49,24 @@ export async function onRequestPost(context) {
 
         if (!apiResponse.ok) {
             const errText = await apiResponse.text();
+            const message = apiResponse.status === 429
+                ? '요청이 많아 잠시 지연되고 있습니다. 1분 뒤 다시 시도해 주세요.'
+                : `AI 서버 응답 오류 (${apiResponse.status})`;
             return new Response(
-                JSON.stringify({ error: `Gemini API 오류: ${apiResponse.status}`, detail: errText }),
+                JSON.stringify({ error: message, detail: errText }),
                 { status: apiResponse.status, headers: { 'Content-Type': 'application/json' } }
             );
         }
 
         const result = await apiResponse.json();
-        const text = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-        // 4. 결과만 깔끔하게 프론트엔드로 반환
+        // [[RED_FLAG:TRUE/FALSE]] 태그 분리
+        const isRedFlag = /\[\[RED_FLAG:TRUE\]\]/i.test(rawText);
+        const cleanText = rawText.replace(/\[\[RED_FLAG:(TRUE|FALSE)\]\]/gi, '').trim();
+
         return new Response(
-            JSON.stringify({ text }),
+            JSON.stringify({ text: cleanText, isRedFlag }),
             { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
     } catch (err) {

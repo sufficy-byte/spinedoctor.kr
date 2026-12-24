@@ -36,7 +36,6 @@
             color: #0f172a;
             -webkit-font-smoothing: antialiased;
         }
-        /* 부드러운 탭 전환 애니메이션 */
         .fade-in {
             animation: fadeIn 0.25s ease-out forwards;
         }
@@ -44,7 +43,6 @@
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        /* 로딩 스피너 */
         .spinner {
             border: 3px solid rgba(255, 255, 255, 0.3);
             border-radius: 50%;
@@ -57,7 +55,6 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
-        /* 인쇄 / PDF 저장 전용 스타일 */
         @media print {
             body {
                 background-color: #ffffff !important;
@@ -153,7 +150,7 @@
                 <div>
                     <div class="text-xs font-semibold text-emerald-600 mb-0.5">병원 다녀온 후</div>
                     <div class="font-bold text-slate-900 text-base">MRI·CT 결과지 쉬운 번역</div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">어려운 영어 판독 용어를 중학생도 이해할 수 있게 풀어드려요.</p>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">사진을 찍어 올리거나 영문·한글 용어를 적으면 쉽게 풀어드려요.</p>
                 </div>
             </button>
         </div>
@@ -200,21 +197,57 @@
 
             <!-- [모드 2] 병원 다녀온 후 입력 폼 -->
             <div id="form-post" class="hidden fade-in">
+                <!-- 판독지 사진 업로드 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">📸 판독지 사진으로 올리기 <span class="text-slate-400 font-normal">(가장 간편함)</span></label>
+                    <input id="image-upload" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                    <div id="upload-area" onclick="document.getElementById('image-upload').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 transition p-4 text-center">
+                        <div class="text-sm font-semibold text-emerald-700">여기를 눌러 판독지 사진 찍기 / 선택하기</div>
+                        <div class="text-xs text-slate-500 mt-1">영문·한글 판독지 종이나 화면 사진을 올리면 자동으로 읽어서 번역합니다.</div>
+                    </div>
+                    <!-- 선택된 이미지 미리보기 -->
+                    <div id="image-preview-wrap" class="hidden mt-3 flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="image-preview" src="" alt="판독지 미리보기" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0">
+                            <div class="min-w-0">
+                                <div id="image-name" class="text-xs font-semibold text-slate-800 truncate"></div>
+                                <div class="text-[11px] text-emerald-600">사진이 준비되었습니다. 아래 번역 버튼을 눌러주세요.</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="clearImage()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 shrink-0">
+                            삭제
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 자주 나오는 판독 용어 클릭형 칩 -->
+                <div class="mb-4">
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">또는 결과지에 보이는 용어만 눌러보세요 <span class="text-slate-400 font-normal">(클릭 시 입력창에 추가)</span></label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="appendTerm('L4-5')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">L4-5</button>
+                        <button type="button" onclick="appendTerm('L5-S1')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">L5-S1</button>
+                        <button type="button" onclick="appendTerm('Bulging disc (팽윤)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">Bulging (팽윤)</button>
+                        <button type="button" onclick="appendTerm('Disc extrusion (탈출)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">Extrusion (탈출)</button>
+                        <button type="button" onclick="appendTerm('Spinal stenosis (협착증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">Stenosis (협착증)</button>
+                        <button type="button" onclick="appendTerm('Spondylolisthesis (전방전위증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 transition">Spondylolisthesis (전위증)</button>
+                    </div>
+                </div>
+
                 <div class="mb-4">
                     <div class="flex items-center justify-between mb-2">
-                        <label for="input-post" class="block text-sm font-semibold text-slate-800">MRI · CT · X-ray 판독문 내용을 붙여넣으세요</label>
+                        <label for="input-post" class="block text-sm font-semibold text-slate-800">직접 텍스트 입력 <span class="text-slate-400 font-normal">(영문 · 한글 · 들은 설명 모두 가능)</span></label>
                         <button type="button" onclick="fillExample('post')" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:underline">
                             예시 판독문 넣기
                         </button>
                     </div>
                     <textarea
                         id="input-post"
-                        rows="5"
+                        rows="4"
                         class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition font-mono"
-                        placeholder="예: L4-5 disc extrusion, right paracentral, causing right L5 nerve root compression. L5-S1 mild bulging disc."
+                        placeholder="예: 의사 선생님이 4-5번 디스크가 오른쪽으로 튀어나와 신경을 누른다고 했어요. 또는 영문 판독문 붙여넣기"
                     ></textarea>
                     <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2.5 leading-relaxed">
-                        🔒 <strong>개인정보 보호 안내:</strong> 판독문을 붙여넣기 전 <strong>성함·주민번호·등록번호·병원명</strong> 등 개인을 식별할 수 있는 정보는 반드시 지우고 입력해 주세요.
+                        🔒 <strong>개인정보 보호 안내:</strong> 사진 촬영 또는 텍스트 입력 전 <strong>성함·주민번호·등록번호·병원명</strong> 등 개인을 식별할 수 있는 정보는 반드시 가리거나 지워주세요.
                     </p>
                 </div>
 
@@ -283,9 +316,7 @@
                 </div>
 
                 <!-- 본문 카드 리스트 -->
-                <div id="result-content" class="p-5 sm:p-6 space-y-5 text-sm text-slate-700 leading-relaxed">
-                    <!-- JS로 카드형 섹션 렌더링 -->
-                </div>
+                <div id="result-content" class="p-5 sm:p-6 space-y-5 text-sm text-slate-700 leading-relaxed"></div>
 
                 <!-- 하단 면책 안내 -->
                 <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 text-[11px] sm:text-xs text-slate-500">
@@ -316,8 +347,7 @@
                     닫기 ✕
                 </button>
             </div>
-            <div id="doctor-modal-body" class="p-6 sm:p-8 text-base sm:text-xl text-slate-900 leading-relaxed overflow-y-auto space-y-3">
-            </div>
+            <div id="doctor-modal-body" class="p-6 sm:p-8 text-base sm:text-xl text-slate-900 leading-relaxed overflow-y-auto space-y-3"></div>
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 text-center">
                 spinedoctor.kr에서 정리한 핵심 요약입니다.
             </div>
@@ -330,8 +360,10 @@
         const selectedParts = new Set();
         let lastRawText = '';
         let lastSummaryHtml = '';
+        let selectedImageBase64 = '';
+        let selectedImageMimeType = '';
 
-        // 모드 전환 (병원 가기 전 <-> 병원 다녀온 후)
+        // 모드 전환
         function switchMode(mode) {
             currentMode = mode;
             const tabPre = document.getElementById('tab-pre');
@@ -373,6 +405,47 @@
             }
         }
 
+        // 판독 용어 칩 클릭 시 입력창에 추가
+        function appendTerm(term) {
+            const input = document.getElementById('input-post');
+            const current = input.value.trim();
+            input.value = current ? `${current}, ${term}` : term;
+            input.focus();
+        }
+
+        // 이미지 선택 및 Base64 변환
+        function handleImageSelect(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('이미지 파일(JPG, PNG 등)만 올릴 수 있습니다.');
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('이미지 용량은 5MB 이하로 올려주세요.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                selectedImageMimeType = file.type;
+                selectedImageBase64 = dataUrl.split(',')[1];
+                document.getElementById('image-preview').src = dataUrl;
+                document.getElementById('image-name').textContent = file.name;
+                document.getElementById('image-preview-wrap').classList.remove('hidden');
+                hideToast();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            selectedImageBase64 = '';
+            selectedImageMimeType = '';
+            document.getElementById('image-upload').value = '';
+            document.getElementById('image-preview-wrap').classList.add('hidden');
+        }
+
         // 예시 문구 자동 입력
         function fillExample(mode) {
             if (mode === 'pre') {
@@ -382,7 +455,6 @@
             }
         }
 
-        // 메시지 토스트 표시
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast-msg');
             toast.textContent = msg;
@@ -396,7 +468,7 @@
             document.getElementById('toast-msg').classList.add('hidden');
         }
 
-        // 마크다운 인라인 강조 처리 (**굵게** 및 *강조* 모두 지원)
+        // 마크다운 인라인 강조 처리
         function formatInlineMarkdown(rawLine) {
             const escaped = rawLine
                 .replace(/&/g, '&amp;')
@@ -407,10 +479,14 @@
                 .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<strong class="font-semibold text-slate-900">$2</strong>');
         }
 
-        // Gemini API 호출 (Cloudflare Pages Functions 중계 서버 호출)
-        async function callGemini(systemPrompt, userQuery) {
+        // Gemini API 호출
+        async function callGemini(systemPrompt, userQuery, imageBase64 = '', imageMimeType = '') {
             const apiUrl = '/api/ask';
             const payload = { systemPrompt, userQuery };
+            if (imageBase64 && imageMimeType) {
+                payload.imageBase64 = imageBase64;
+                payload.imageMimeType = imageMimeType;
+            }
             const delays = [1000, 2000];
 
             for (let attempt = 0; attempt <= delays.length; attempt++) {
@@ -427,7 +503,7 @@
                         throw err;
                     }
                     if (!result.text) throw new Error('응답 텍스트가 비어 있습니다.');
-                    return result; // { text, isRedFlag }
+                    return result;
                 } catch (err) {
                     if (err.noRetry || attempt === delays.length) throw err;
                     await new Promise(res => setTimeout(res, delays[attempt]));
@@ -443,15 +519,20 @@
             const btnEl = document.getElementById(isPre ? 'btn-submit-pre' : 'btn-submit-post');
             const rawInput = inputEl.value.trim();
 
-            if (!rawInput) {
-                showToast(isPre ? '불편한 증상을 한 줄 이상 입력해 주세요.' : 'MRI나 CT 판독문 내용을 붙여넣어 주세요.');
+            if (isPre && !rawInput) {
+                showToast('불편한 증상을 한 줄 이상 입력해 주세요.');
+                inputEl.focus();
+                return;
+            }
+            if (!isPre && !rawInput && !selectedImageBase64) {
+                showToast('판독지 사진을 올리거나 내용(영문·한글)을 입력해 주세요.');
                 inputEl.focus();
                 return;
             }
 
             const originalBtnHtml = btnEl.innerHTML;
             btnEl.disabled = true;
-            btnEl.innerHTML = `<div class="spinner"></div><span>AI가 내용을 분석하고 있습니다...</span>`;
+            btnEl.innerHTML = `<div class="spinner"></div><span>${!isPre && selectedImageBase64 ? '판독지 사진을 읽는 중입니다...' : 'AI가 내용을 분석하고 있습니다...'}</span>`;
             const loadingTimer = setTimeout(() => {
                 btnEl.innerHTML = `<div class="spinner"></div><span>문진표와 핵심 내용을 정리하고 있습니다...</span>`;
             }, 2500);
@@ -485,7 +566,7 @@
 ### 4. ❓ 진료실에서 물어보면 좋은 질문
 - 환자가 의사에게 직접 질문하기 좋은 구체적인 문장 3개`
                 : `당신은 어려운 의학 판독문을 일반인의 눈높이에서 쉽게 풀어주는 'spinedoctor.kr'입니다.
-사용자가 입력한 MRI, CT, X-ray 판독문(영어 또는 한글 의학 용어)을 분석해 알기 쉽게 설명하세요.
+사용자가 입력한 MRI, CT, X-ray 판독문(이미지, 영어, 한글, 또는 의사에게 들은 설명)을 분석해 알기 쉽게 설명하세요.
 
 [안전 및 원칙]
 1. 판독문의 내용을 과장하거나 불필요한 공포심을 주지 마세요. (경미한 퇴행성 변화는 정상인에게도 흔하다는 점을 필요시 안내)
@@ -506,7 +587,12 @@
 - 이 결과지를 들고 갔을 때 확인하면 좋은 핵심 질문 3가지`;
 
             try {
-                const { text: aiText, isRedFlag } = await callGemini(systemPrompt, userQuery);
+                const { text: aiText, isRedFlag } = await callGemini(
+                    systemPrompt,
+                    userQuery,
+                    isPre ? '' : selectedImageBase64,
+                    isPre ? '' : selectedImageMimeType
+                );
                 lastRawText = aiText;
                 renderResult(aiText, mode, Boolean(isRedFlag));
             } catch (err) {
@@ -518,7 +604,7 @@
             }
         }
 
-        // 마크다운(### 제목) 기반 카드 렌더링
+        // 결과 렌더링
         function renderResult(text, mode, hasRedFlag) {
             const section = document.getElementById('result-section');
             const content = document.getElementById('result-content');
@@ -559,10 +645,7 @@
                 redFlagBanner.classList.add('hidden');
             }
 
-            // ### 기준으로 섹션 분리
             const blocks = text.split(/(?=^### )/gm).map(b => b.trim()).filter(Boolean);
-
-            // 1번 섹션만 큰 글씨 모달용으로 저장
             const firstBlock = blocks[0] || text;
             const borderColor = mode === 'pre' ? 'border-sky-500' : 'border-emerald-500';
             lastSummaryHtml = firstBlock.split('\n').slice(1).map(line => {
@@ -601,7 +684,6 @@
             section.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // 큰 글씨 모달 열기/닫기
         function openDoctorView() {
             if (!lastSummaryHtml) return;
             document.getElementById('doctor-modal-body').innerHTML = lastSummaryHtml;
@@ -612,14 +694,12 @@
             document.getElementById('doctor-modal').classList.add('hidden');
         }
 
-        // 인쇄 / PDF 저장
         function printResult() {
             const now = new Date();
             document.getElementById('print-date').textContent = `출력 일시: ${now.toLocaleString('ko-KR')}`;
             window.print();
         }
 
-        // 클립보드 복사
         function copyResult() {
             if (!lastRawText) return;
             const temp = document.createElement('textarea');

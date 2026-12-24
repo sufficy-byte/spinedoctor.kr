@@ -1,5 +1,6 @@
 /**
  * Cloudflare Pages Functions: /api/ask
+ * 텍스트 및 판독지 이미지(멀티모달) 분석 지원
  */
 
 export async function onRequestPost(context) {
@@ -15,11 +16,11 @@ export async function onRequestPost(context) {
 
     try {
         const body = await request.json();
-        const { systemPrompt, userQuery } = body;
+        const { systemPrompt, userQuery, imageBase64, imageMimeType } = body;
 
-        if (!userQuery || typeof userQuery !== 'string') {
+        if ((!userQuery || typeof userQuery !== 'string') && !imageBase64) {
             return new Response(
-                JSON.stringify({ error: '질문 내용이 비어 있습니다.' }),
+                JSON.stringify({ error: '질문 내용이나 판독지 사진이 비어 있습니다.' }),
                 { status: 400, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -28,13 +29,29 @@ export async function onRequestPost(context) {
         const enhancedSystemPrompt = `${systemPrompt || ''}
 
 [응급 신호 판정 규칙]
-- 사용자의 입력 내용 중 대소변 장애, 회음부 감각 저하, 발목·다리 힘 빠짐(마비) 등 실제 응급 신경 압박 증상이 '있다고 호소하는 경우'에만 응답 맨 마지막 줄에 [[RED_FLAG:TRUE]]를 적으세요.
+- 사용자의 입력 내용(텍스트 또는 이미지) 중 대소변 장애, 회음부 감각 저하, 발목·다리 힘 빠짐(마비) 등 실제 응급 신경 압박 증상이 '있다고 호소하는 경우'에만 응답 맨 마지막 줄에 [[RED_FLAG:TRUE]]를 적으세요.
 - "마비는 없습니다", "대소변은 정상입니다" 같은 부정 표현이거나 단순 위험 신호 안내일 경우에는 반드시 [[RED_FLAG:FALSE]]를 적으세요.`;
 
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
+        // 텍스트와 이미지 파트 조합
+        const parts = [];
+        if (userQuery && userQuery.trim()) {
+            parts.push({ text: userQuery });
+        } else {
+            parts.push({ text: '첨부된 척추 검사 결과지(MRI/CT/X-ray 판독지) 이미지를 읽고, 환자 눈높이에서 쉽게 설명해 주세요.' });
+        }
+        if (imageBase64 && imageMimeType) {
+            parts.push({
+                inlineData: {
+                    mimeType: imageMimeType,
+                    data: imageBase64
+                }
+            });
+        }
+
         const payload = {
-            contents: [{ parts: [{ text: userQuery }] }],
+            contents: [{ parts }],
             systemInstruction: { parts: [{ text: enhancedSystemPrompt }] },
             generationConfig: {
                 temperature: 0.3,

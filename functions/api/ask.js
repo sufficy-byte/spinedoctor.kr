@@ -24,7 +24,7 @@ export async function onRequestPost(context) {
             );
         }
 
-        // Red Flag AI 정밀 판정 지침을 시스템 프롬프트에 자동 추가
+        // Red Flag AI 정밀 판정 지침 자동 추가
         const enhancedSystemPrompt = `${systemPrompt || ''}
 
 [응급 신호 판정 규칙]
@@ -61,7 +61,6 @@ export async function onRequestPost(context) {
         const result = await apiResponse.json();
         const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-        // [[RED_FLAG:TRUE/FALSE]] 태그 분리
         const isRedFlag = /\[\[RED_FLAG:TRUE\]\]/i.test(rawText);
         const cleanText = rawText.replace(/\[\[RED_FLAG:(TRUE|FALSE)\]\]/gi, '').trim();
 

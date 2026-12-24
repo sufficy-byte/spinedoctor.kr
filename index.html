@@ -57,6 +57,30 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+        /* 인쇄 / PDF 저장 전용 스타일 */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+            }
+            header, footer, #hero-section, #mode-tabs, #input-card, #result-actions, #doctor-modal {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #result-section {
+                display: block !important;
+            }
+            #result-section > div {
+                border: none !important;
+                box-shadow: none !important;
+            }
+            .print-only-header {
+                display: block !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -65,7 +89,6 @@
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <!-- 심플한 척추/의료 SVG 로고 -->
                 <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7h8M7 12h10M8 17h8" />
@@ -86,7 +109,7 @@
     <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
         <!-- 히어로 섹션 -->
-        <section class="text-center mb-8">
+        <section id="hero-section" class="text-center mb-8">
             <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">
                 병원 가기 전엔 <span class="text-sky-600">1분 문진표</span>,<br class="sm:hidden" />
                 다녀온 뒤엔 <span class="text-emerald-600">결과지 쉬운 번역</span>
@@ -97,7 +120,7 @@
         </section>
 
         <!-- 모드 선택 카드 (탭) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6" role="tablist">
+        <div id="mode-tabs" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6" role="tablist">
             <!-- 탭 1: 병원 가기 전 -->
             <button
                 id="tab-pre"
@@ -136,7 +159,7 @@
         </div>
 
         <!-- 입력 카드 영역 -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+        <section id="input-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
             
             <!-- [모드 1] 병원 가기 전 입력 폼 -->
             <div id="form-pre" class="fade-in">
@@ -190,8 +213,8 @@
                         class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none transition font-mono"
                         placeholder="예: L4-5 disc extrusion, right paracentral, causing right L5 nerve root compression. L5-S1 mild bulging disc."
                     ></textarea>
-                    <p class="text-xs text-slate-500 mt-2">
-                        💡 영문 의학 용어나 한글 소견서 내용을 그대로 복사해서 넣으시면 됩니다. (개인정보·이름은 지우고 입력해 주세요)
+                    <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2.5 leading-relaxed">
+                        🔒 <strong>개인정보 보호 안내:</strong> 판독문을 붙여넣기 전 <strong>성함·주민번호·등록번호·병원명</strong> 등 개인을 식별할 수 있는 정보는 반드시 지우고 입력해 주세요.
                     </p>
                 </div>
 
@@ -204,30 +227,42 @@
                 </button>
             </div>
 
-            <!-- 알림/오류 메시지 박스 (alert 대신 사용) -->
+            <!-- 알림/오류 메시지 박스 -->
             <div id="toast-msg" class="hidden mt-4 p-3 rounded-xl text-sm font-medium"></div>
         </section>
 
         <!-- 결과 출력 영역 -->
         <section id="result-section" class="hidden fade-in">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- 인쇄 시에만 보이는 상단 제목 -->
+                <div class="print-only-header hidden px-5 pt-4 pb-2 border-b border-slate-300 mb-2">
+                    <div class="text-lg font-bold text-slate-900">spinedoctor.kr — 척추 건강 요약 리포트</div>
+                    <div id="print-date" class="text-xs text-slate-500 mt-0.5"></div>
+                </div>
+
                 <!-- 결과 헤더 -->
                 <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span id="result-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">정리 완료</span>
                         <h3 id="result-title" class="text-sm sm:text-base font-bold text-slate-900">AI 분석 결과</h3>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div id="result-actions" class="flex flex-wrap items-center gap-1.5">
                         <button
                             id="btn-doctor-view"
                             onclick="openDoctorView()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm"
                         >
-                            <span>🩺 의사에게 보여주기</span>
+                            <span id="btn-doctor-view-label">🩺 의사에게 보여주기</span>
+                        </button>
+                        <button
+                            onclick="printResult()"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm"
+                        >
+                            <span>🖨️ 인쇄 / PDF</span>
                         </button>
                         <button
                             onclick="copyResult()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm"
                         >
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -269,12 +304,12 @@
         </div>
     </footer>
 
-    <!-- 의사에게 보여주기 (큰 글씨 전체 화면 모달) -->
+    <!-- 의사에게 보여주기 / 큰 글씨 요약 모달 -->
     <div id="doctor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="px-6 py-4 bg-sky-600 text-white flex items-center justify-between">
+            <div id="doctor-modal-header" class="px-6 py-4 bg-sky-600 text-white flex items-center justify-between">
                 <div>
-                    <div class="text-xs font-medium text-sky-100">진료실 제출용 요약</div>
+                    <div id="doctor-modal-sub" class="text-xs font-medium text-sky-100">진료실 제출용 요약</div>
                     <h3 id="doctor-modal-title" class="text-lg font-bold">1분 증상 요약 문진표</h3>
                 </div>
                 <button onclick="closeDoctorView()" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-sm font-semibold transition">
@@ -284,7 +319,7 @@
             <div id="doctor-modal-body" class="p-6 sm:p-8 text-base sm:text-xl text-slate-900 leading-relaxed overflow-y-auto space-y-3">
             </div>
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 text-center">
-                spinedoctor.kr에서 환자가 작성한 사전 문진 요약입니다.
+                spinedoctor.kr에서 정리한 핵심 요약입니다.
             </div>
         </div>
     </div>
@@ -347,7 +382,7 @@
             }
         }
 
-        // 메시지 토스트 표시 (alert 대신 사용)
+        // 메시지 토스트 표시
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast-msg');
             toast.textContent = msg;
@@ -361,16 +396,23 @@
             document.getElementById('toast-msg').classList.add('hidden');
         }
 
+        // 마크다운 인라인 강조 처리 (**굵게** 및 *강조* 모두 지원)
+        function formatInlineMarkdown(rawLine) {
+            const escaped = rawLine
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            return escaped
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+                .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<strong class="font-semibold text-slate-900">$2</strong>');
+        }
+
         // Gemini API 호출 (Cloudflare Pages Functions 중계 서버 호출)
         async function callGemini(systemPrompt, userQuery) {
             const apiUrl = '/api/ask';
-
-            const payload = {
-                systemPrompt,
-                userQuery
-            };
-
+            const payload = { systemPrompt, userQuery };
             const delays = [1000, 2000];
+
             for (let attempt = 0; attempt <= delays.length; attempt++) {
                 try {
                     const response = await fetch(apiUrl, {
@@ -407,7 +449,6 @@
                 return;
             }
 
-            // 로딩 상태 전환 및 단계별 문구 안내
             const originalBtnHtml = btnEl.innerHTML;
             btnEl.disabled = true;
             btnEl.innerHTML = `<div class="spinner"></div><span>AI가 내용을 분석하고 있습니다...</span>`;
@@ -427,12 +468,13 @@
 [안전 및 원칙]
 1. 절대 특정 질환을 확정 진단하지 마세요. ("~의 가능성이 있습니다", "~를 감별해 볼 필요가 있습니다" 표현 사용)
 2. 특정 병원, 시술, 수술법을 광고하거나 유도하지 마세요.
-3. 불필요한 인사말 없이 반드시 아래 4가지 '### ' 제목 형식으로만 간결하게 작성하세요.
+3. 강조할 단어는 반드시 **굵게**만 사용하고 별표 하나(*) 기울임은 사용하지 마세요.
+4. 불필요한 인사말 없이 반드시 아래 4가지 '### ' 제목 형식으로만 간결하게 작성하세요.
 
-### 1. 🩺 진료실 1분 요약 문진표 (의사에게 보여주기)
-- 통증 부위 및 양상:
-- 시작 시점 / 지속 기간:
-- 악화 또는 완화 요인:
+### 1. 🩺 진료실 1분 요약 문진표
+- **통증 부위 및 양상:**
+- **시작 시점 / 지속 기간:**
+- **악화 또는 완화 요인:**
 
 ### 2. 💡 생각해 볼 수 있는 원인
 - 가능성 있는 원인을 2~3가지로 쉬운 말로 설명
@@ -440,7 +482,7 @@
 ### 3. ⚠️ 꼭 확인해야 할 위험 신호
 - 이런 증상이 동반되면 지체 없이 병원에 가야 하는 신호 2~3가지
 
-### 4. ❓ 진료실에서 물어보면 좋은 질문 3가지
+### 4. ❓ 진료실에서 물어보면 좋은 질문
 - 환자가 의사에게 직접 질문하기 좋은 구체적인 문장 3개`
                 : `당신은 어려운 의학 판독문을 일반인의 눈높이에서 쉽게 풀어주는 'spinedoctor.kr'입니다.
 사용자가 입력한 MRI, CT, X-ray 판독문(영어 또는 한글 의학 용어)을 분석해 알기 쉽게 설명하세요.
@@ -448,7 +490,8 @@
 [안전 및 원칙]
 1. 판독문의 내용을 과장하거나 불필요한 공포심을 주지 마세요. (경미한 퇴행성 변화는 정상인에게도 흔하다는 점을 필요시 안내)
 2. 영상 소견만으로 치료법(수술/비수술)을 단정 짓지 말고, 실제 증상과 전문의 진찰을 종합해야 함을 명시하세요.
-3. 불필요한 인사말 없이 반드시 아래 4가지 '### ' 제목 형식으로만 간결하게 작성하세요.
+3. 강조할 단어는 반드시 **굵게**만 사용하고 별표 하나(*) 기울임은 사용하지 마세요.
+4. 불필요한 인사말 없이 반드시 아래 4가지 '### ' 제목 형식으로만 간결하게 작성하세요.
 
 ### 1. 📝 한 줄 핵심 요약
 - 전체 판독 내용을 일상적인 말로 1~2문장 요약
@@ -459,14 +502,12 @@
 ### 3. 🧭 이 결과가 의미하는 것
 - 신경 압박 여부, 퇴행성 변화 정도 등 환자가 가장 궁금해할 포인트를 객관적으로 설명
 
-### 4. ❓ 다음 진료 때 의사에게 물어볼 질문 2~3가지
-- 이 결과지를 들고 갔을 때 확인하면 좋은 핵심 질문`;
+### 4. ❓ 다음 진료 때 물어볼 질문
+- 이 결과지를 들고 갔을 때 확인하면 좋은 핵심 질문 3가지`;
 
             try {
                 const { text: aiText, isRedFlag } = await callGemini(systemPrompt, userQuery);
                 lastRawText = aiText;
-
-                // 결과 영역 업데이트 (AI Red Flag 판정 적용)
                 renderResult(aiText, mode, Boolean(isRedFlag));
             } catch (err) {
                 showToast(err.message || '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
@@ -484,18 +525,32 @@
             const badge = document.getElementById('result-badge');
             const title = document.getElementById('result-title');
             const redFlagBanner = document.getElementById('red-flag-banner');
+            const doctorBtn = document.getElementById('btn-doctor-view');
+            const doctorBtnLabel = document.getElementById('btn-doctor-view-label');
+            const modalHeader = document.getElementById('doctor-modal-header');
+            const modalSub = document.getElementById('doctor-modal-sub');
             const modalTitle = document.getElementById('doctor-modal-title');
 
             if (mode === 'pre') {
                 badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700';
                 badge.textContent = '진료 전';
                 title.textContent = '1분 문진표 & 증상 정리';
+                doctorBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm';
+                doctorBtnLabel.textContent = '🩺 의사에게 보여주기';
+                modalHeader.className = 'px-6 py-4 bg-sky-600 text-white flex items-center justify-between';
+                modalSub.className = 'text-xs font-medium text-sky-100';
+                modalSub.textContent = '진료실 제출용 요약';
                 modalTitle.textContent = '1분 증상 요약 문진표';
             } else {
                 badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
                 badge.textContent = '진료 후';
                 title.textContent = '검사 결과지 쉬운 번역';
-                modalTitle.textContent = '검사 결과지 한 줄 요약';
+                doctorBtn.className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm';
+                doctorBtnLabel.textContent = '🔍 큰 글씨로 요약 보기';
+                modalHeader.className = 'px-6 py-4 bg-emerald-600 text-white flex items-center justify-between';
+                modalSub.className = 'text-xs font-medium text-emerald-100';
+                modalSub.textContent = '검사 결과지 핵심 요약';
+                modalTitle.textContent = '한 줄로 이해하는 결과지';
             }
 
             if (hasRedFlag) {
@@ -507,16 +562,13 @@
             // ### 기준으로 섹션 분리
             const blocks = text.split(/(?=^### )/gm).map(b => b.trim()).filter(Boolean);
 
-            // 1번 섹션(요약 문진표 / 한 줄 핵심 요약)만 큰 글씨 모달용으로 저장
+            // 1번 섹션만 큰 글씨 모달용으로 저장
             const firstBlock = blocks[0] || text;
+            const borderColor = mode === 'pre' ? 'border-sky-500' : 'border-emerald-500';
             lastSummaryHtml = firstBlock.split('\n').slice(1).map(line => {
-                const escaped = line
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-                const formatted = escaped.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
+                const formatted = formatInlineMarkdown(line);
                 if (/^[-*]\s+/.test(line.trim())) {
-                    return `<p class="pl-3 border-l-4 border-sky-500">${formatted.replace(/^[-*]\s+/, '')}</p>`;
+                    return `<p class="pl-3 border-l-4 ${borderColor}">${formatted.replace(/^[-*]\s+/, '')}</p>`;
                 }
                 return line.trim() ? `<p>${formatted}</p>` : '';
             }).join('');
@@ -526,12 +578,7 @@
                 const heading = lines[0].replace(/^###\s*/, '').trim();
                 const bodyLines = lines.slice(1)
                     .map(line => {
-                        const escaped = line
-                            .replace(/&/g, '&amp;')
-                            .replace(/</g, '&lt;')
-                            .replace(/>/g, '&gt;');
-                        // **굵은 글씨** 처리
-                        const formatted = escaped.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>');
+                        const formatted = formatInlineMarkdown(line);
                         if (/^[-*]\s+/.test(line.trim())) {
                             return `<li class="ml-4 list-disc marker:text-slate-400 pl-1">${formatted.replace(/^[-*]\s+/, '')}</li>`;
                         }
@@ -565,7 +612,14 @@
             document.getElementById('doctor-modal').classList.add('hidden');
         }
 
-        // 클립보드 복사 (document.execCommand 사용)
+        // 인쇄 / PDF 저장
+        function printResult() {
+            const now = new Date();
+            document.getElementById('print-date').textContent = `출력 일시: ${now.toLocaleString('ko-KR')}`;
+            window.print();
+        }
+
+        // 클립보드 복사
         function copyResult() {
             if (!lastRawText) return;
             const temp = document.createElement('textarea');

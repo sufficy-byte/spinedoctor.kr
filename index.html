@@ -330,7 +330,13 @@
       const res = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ systemPrompt, userMessage })
+        body: JSON.stringify({
+          systemPrompt,
+          userMessage,
+          message: userMessage,
+          text: userMessage,
+          prompt: `${systemPrompt}\n\n${userMessage}`
+        })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.');

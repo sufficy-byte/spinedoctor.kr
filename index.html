@@ -168,6 +168,7 @@
                         <button type="button" onclick="appendTerm('L5-S1')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">L5-S1</button>
                         <button type="button" onclick="appendTerm('Bulging disc (팽윤)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Bulging (팽윤)</button>
                         <button type="button" onclick="appendTerm('Disc extrusion (탈출)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Extrusion (탈출)</button>
+                        <button type="button" onclick="appendTerm('Ruptured disc (디스크 터짐/파열)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Ruptured (터짐)</button>
                         <button type="button" onclick="appendTerm('Spinal stenosis (협착증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Stenosis (협착증)</button>
                         <button type="button" onclick="appendTerm('Spondylolisthesis (전방전위증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Spondylolisthesis (전위증)</button>
                     </div>
@@ -180,7 +181,7 @@
                     </div>
                     <textarea id="input-post" rows="4"
                         class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none font-mono"
-                        placeholder="예: 의사 선생님이 4-5번 디스크가 오른쪽으로 튀어나와 신경을 누른다고 했어요. 또는 영문 판독문 붙여넣기"></textarea>
+                        placeholder="예: 의사 선생님이 4-5번 디스크가 터져서 신경을 누른다고 했어요. 또는 영문 판독문 붙여넣기"></textarea>
                     <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2.5 leading-relaxed">
                         🔒 <strong>개인정보 보호 안내:</strong> 사진 촬영 또는 입력 전 <strong>성함·주민번호·등록번호·병원명</strong>은 반드시 가리거나 지워주세요.
                     </p>
@@ -536,7 +537,9 @@
             btn.disabled = true;
             btn.innerHTML = `<div class="spinner"></div><span>${selectedImageBase64 ? '판독지 사진을 읽는 중...' : '쉬운 말로 번역하는 중...'}</span>`;
 
-            const systemPrompt = `당신은 어려운 의학 판독문을 쉽게 풀어주는 'spinedoctor.kr'입니다. 강조는 반드시 **굵게**만 사용하고 아래 4가지 '### ' 제목으로만 간결하게 답하세요.
+            const systemPrompt = `당신은 어려운 의학 판독문을 쉽게 풀어주는 'spinedoctor.kr'입니다.
+- 'Ruptured disc(터짐/파열)'나 '디스크가 터졌다'는 표현이 들어오면 의학적으로는 섬유륜이 찢어져 수핵이 빠져나온 상태(주로 Extrusion 또는 Sequestration)를 환자가 이해하기 쉽게 설명한 표현임을 안내하고, 실제 신경 압박 정도와 증상을 함께 봐야 함을 설명하세요.
+- 강조는 반드시 **굵게**만 사용하고 아래 4가지 '### ' 제목으로만 간결하게 답하세요.
 ### 1. 📝 한 줄 핵심 요약
 ### 2. 🔍 용어별 쉬운 해설
 ### 3. 🧭 이 결과가 의미하는 것

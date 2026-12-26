@@ -1,368 +1,607 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>spinedoctor.kr — 광고 없는 척추 건강 AI 도우미</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Noto Sans KR', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-    }
-    .fade-slide {
-      animation: fadeSlideIn 0.25s ease-out forwards;
-    }
-    @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .prose-result h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: #0f172a;
-      margin-top: 1.2rem;
-      margin-bottom: 0.45rem;
-    }
-    .prose-result h3:first-child { margin-top: 0; }
-    .prose-result ul {
-      list-style-type: disc;
-      padding-left: 1.25rem;
-      margin-bottom: 0.65rem;
-    }
-    .prose-result li { margin-bottom: 0.3rem; line-height: 1.65; }
-    .prose-result p { margin-bottom: 0.5rem; line-height: 1.65; }
-    @media print {
-      .no-print { display: none !important; }
-      body { background-color: #ffffff; }
-      #summaryView { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>spinedoctor.kr — 광고 없는 척추 건강 AI 문진 도우미</title>
+    <meta name="description" content="병원 가기 전 AI와 대화하며 완성하는 1분 문진표부터 MRI·CT 판독지 사진 번역까지, 광고 없이 무료로 이용하는 척추 건강 AI 도우미 spinedoctor.kr입니다.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'Noto Sans KR', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #0f172a; -webkit-font-smoothing: antialiased; }
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top: 3px solid #fff; width: 18px; height: 18px; animation: spin 0.8s linear infinite; }
+        .spinner-dark { border: 2px solid rgba(2,132,199,0.2); border-radius: 50%; border-top: 2px solid #0284c7; width: 16px; height: 16px; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @media print {
+            body { background: #fff !important; }
+            header, footer, #hero-section, #mode-tabs, #input-card, #result-actions, #doctor-modal { display: none !important; }
+            main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            #result-section { display: block !important; }
+            #result-section > div { border: none !important; box-shadow: none !important; }
+            .print-only-header { display: block !important; }
+        }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Minimal Header -->
-  <header class="w-full max-w-2xl mx-auto px-5 pt-5 pb-2 flex items-center justify-between no-print">
-    <button type="button" onclick="resetFlow()" class="flex items-center gap-2 text-left cursor-pointer group">
-      <div class="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shadow-sm">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7h8M9 11h6M8 15h8M9 19h6" />
-        </svg>
-      </div>
-      <span class="text-sm font-bold text-slate-800 group-hover:text-sky-600 transition">spinedoctor.kr</span>
-    </button>
-
-    <div class="flex items-center gap-3">
-      <span id="stepBadge" class="text-xs font-medium text-slate-400"></span>
-      <button id="backBtn" type="button" onclick="goBack()" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer">
-        ← 이전
-      </button>
-      <button id="resetBtn" type="button" onclick="resetFlow()" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 underline cursor-pointer">
-        처음부터
-      </button>
-    </div>
-  </header>
-
-  <!-- Progress Bar -->
-  <div id="progressWrap" class="hidden w-full max-w-2xl mx-auto px-5 pt-1 no-print">
-    <div class="h-1 w-full bg-slate-200 rounded-full overflow-hidden">
-      <div id="progressBar" class="h-full bg-sky-600 transition-all duration-300" style="width: 25%"></div>
-    </div>
-  </div>
-
-  <!-- Main Single-Focus Area -->
-  <main class="flex-1 w-full max-w-2xl mx-auto px-5 flex flex-col justify-center py-8 sm:py-12">
-
-    <!-- Red Flag Immediate Alert -->
-    <div id="redFlagBanner" class="hidden mb-6 rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-red-800 fade-slide">
-      <p class="font-bold text-red-900 mb-1">🚨 응급 위험 신호가 감지되었습니다</p>
-      <p>대소변 장애, 회음부 감각 저하, 발목·다리나 팔의 급격한 힘 빠짐(마비)이 있다면 <strong>즉시 응급실 또는 척추 전문 병원</strong>을 방문하시길 권장합니다.</p>
-    </div>
-
-    <!-- Error Message -->
-    <div id="errorBox" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs sm:text-sm text-rose-700 no-print"></div>
-
-    <!-- 1. STEP-BY-STEP QUESTION VIEW -->
-    <section id="stepView" class="w-full space-y-6 fade-slide">
-      <div class="space-y-2.5">
-        <p id="reactionText" class="hidden text-sm sm:text-base text-slate-500 font-medium"></p>
-        <h1 id="questionText" class="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug tracking-tight">
-          어디가 불편하세요?
-        </h1>
-      </div>
-
-      <!-- Multiple-Choice Options -->
-      <div id="optionsContainer" class="flex flex-wrap gap-2.5"></div>
-
-      <!-- MRI Privacy Notice -->
-      <p id="mriNotice" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-        개인정보(이름, 주민번호, 병원명)는 지우고 판독문 내용만 붙여넣어 주세요.
-      </p>
-
-      <!-- Optional Free-Text Input -->
-      <div id="inputWrap" class="pt-1 space-y-2">
-        <div class="relative">
-          <textarea
-            id="userInput"
-            rows="2"
-            placeholder="위에서 고르시거나, 직접 적어주셔도 됩니다"
-            class="w-full rounded-2xl bg-white border border-slate-300 pl-4 pr-14 py-3.5 text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 shadow-sm resize-none transition"
-            onkeydown="handleKeyDown(event)"
-          ></textarea>
-          <button
-            id="sendBtn"
-            type="button"
-            onclick="submitCustomInput()"
-            aria-label="다음"
-            class="absolute right-2.5 bottom-2.5 w-9 h-9 rounded-xl bg-sky-600 hover:bg-sky-700 text-white flex items-center justify-center shadow-sm transition cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7" />
-            </svg>
-          </button>
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7h8M7 12h10M8 17h8" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none">spinedoctor.kr</h1>
+                    <p class="text-[11px] text-slate-500 mt-0.5 font-medium">광고 없는 척추 건강 AI 문진 도우미</p>
+                </div>
+            </div>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-100">
+                진료 전·후 맞춤 가이드
+            </span>
         </div>
-        <p id="helperHint" class="text-xs text-slate-400 px-1">선택지를 누르면 바로 다음 질문으로 넘어갑니다.</p>
-      </div>
-    </section>
+    </header>
 
-    <!-- 2. LOADING VIEW (Only called ONCE at the end) -->
-    <section id="loadingView" class="hidden w-full py-16 text-center space-y-3 fade-slide no-print">
-      <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-sky-50">
-        <svg class="w-5 h-5 animate-spin text-sky-600" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-      </div>
-      <p id="loadingMessage" class="text-sm sm:text-base font-medium text-slate-700">응답하신 내용을 1분 문진표로 정리하고 있어요...</p>
-      <p class="text-xs text-slate-400">잠시만 기다려 주세요.</p>
-    </section>
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
-    <!-- 3. FINAL SUMMARY VIEW -->
-    <section id="summaryView" class="hidden w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5 fade-slide">
-      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <h2 id="summaryTitle" class="text-lg sm:text-xl font-bold text-slate-900">🩺 1분 문진표 & 증상 정리 결과</h2>
-          <p class="text-xs text-slate-500 mt-0.5">진료실에서 의사 선생님께 그대로 보여주셔도 됩니다.</p>
+        <section id="hero-section" class="text-center mb-8">
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">
+                병원 가기 전엔 <span class="text-sky-600">AI 문진 에이전트</span>,<br class="sm:hidden" />
+                다녀온 뒤엔 <span class="text-emerald-600">결과지 쉬운 번역</span>
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
+                버튼 몇 번으로 답하면 의사에게 바로 보여줄 1분 SOAP 문진표가 완성됩니다.
+            </p>
+        </section>
+
+        <!-- 모드 선택 탭 -->
+        <div id="mode-tabs" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6" role="tablist">
+            <button id="tab-pre" onclick="switchMode('pre')" role="tab" aria-selected="true"
+                class="text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-sky-500 shadow-sm ring-1 ring-sky-500/20">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 text-lg">🩺</div>
+                <div>
+                    <div class="text-xs font-semibold text-sky-600 mb-0.5">병원 가기 전</div>
+                    <div class="font-bold text-slate-900 text-base">AI 대화형 문진 에이전트</div>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">질문에 답하면 빠진 증상까지 챙겨 문진표를 완성해 드려요.</p>
+                </div>
+            </button>
+
+            <button id="tab-post" onclick="switchMode('post')" role="tab" aria-selected="false"
+                class="text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-slate-200 hover:border-slate-300">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-lg">📄</div>
+                <div>
+                    <div class="text-xs font-semibold text-emerald-600 mb-0.5">병원 다녀온 후</div>
+                    <div class="font-bold text-slate-900 text-base">MRI·CT 결과지 쉬운 번역</div>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">사진을 찍어 올리거나 영문·한글 용어를 적으면 쉽게 풀어드려요.</p>
+                </div>
+            </button>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0 no-print">
-          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition cursor-pointer">
-            인쇄 / PDF
-          </button>
-          <button id="copyBtn" type="button" onclick="copyResult()" class="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-medium text-sky-700 transition cursor-pointer">
-            복사
-          </button>
+
+        <!-- 입력 / 대화 카드 -->
+        <section id="input-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+
+            <!-- [모드 1] AI 멀티턴 문진 에이전트 -->
+            <div id="form-pre" class="fade-in">
+                <!-- 진행률 바 -->
+                <div class="flex items-center justify-between text-xs font-medium text-slate-600 mb-2">
+                    <span>문진 진행률</span>
+                    <div class="flex items-center gap-2">
+                        <span id="intake-progress-text" class="text-sky-600 font-bold">0 / 6 항목</span>
+                        <button type="button" onclick="resetIntake()" class="text-slate-400 hover:text-slate-700 underline">처음부터</button>
+                    </div>
+                </div>
+                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-5">
+                    <div id="intake-progress-bar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+
+                <!-- 채팅 내역 -->
+                <div id="chat-log" class="space-y-3 max-h-[380px] overflow-y-auto pr-1 mb-4">
+                    <!-- 초기 인사말 -->
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-sm shrink-0">🩺</div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-800 leading-relaxed max-w-[85%]">
+                            안녕하세요! 병원 가기 전 <strong>1분 문진</strong>을 도와드릴게요.<br>
+                            지금 <strong>어디가 가장 불편하신가요?</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 빠른 선택지 칩 -->
+                <div id="quick-replies" class="flex flex-wrap gap-2 mb-3">
+                    <button type="button" onclick="sendIntake('허리가 아파요')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition">허리가 아파요</button>
+                    <button type="button" onclick="sendIntake('목·어깨가 아파요')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition">목·어깨가 아파요</button>
+                    <button type="button" onclick="sendIntake('엉덩이·다리가 저려요')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition">엉덩이·다리가 저려요</button>
+                    <button type="button" onclick="sendIntake('팔·손이 저려요')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition">팔·손이 저려요</button>
+                </div>
+
+                <!-- 자유 입력창 -->
+                <form onsubmit="handleIntakeSubmit(event)" class="flex items-center gap-2">
+                    <input id="intake-input" type="text"
+                        class="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                        placeholder="직접 입력하셔도 됩니다 (예: 3일 전부터 허리가 뻐근해요)">
+                    <button id="intake-send-btn" type="submit"
+                        class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm shrink-0 transition disabled:opacity-60">
+                        보내기
+                    </button>
+                </form>
+            </div>
+
+            <!-- [모드 2] MRI·CT 결과지 번역 -->
+            <div id="form-post" class="hidden fade-in">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-slate-800 mb-2">📸 판독지 사진으로 올리기 <span class="text-slate-400 font-normal">(가장 간편함)</span></label>
+                    <input id="image-upload" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                    <div onclick="document.getElementById('image-upload').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 transition p-4 text-center">
+                        <div class="text-sm font-semibold text-emerald-700">여기를 눌러 판독지 사진 찍기 / 선택하기</div>
+                        <div class="text-xs text-slate-500 mt-1">영문·한글 판독지 종이나 화면 사진을 올리면 자동으로 읽어서 번역합니다.</div>
+                    </div>
+                    <div id="image-preview-wrap" class="hidden mt-3 flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img id="image-preview" src="" alt="판독지 미리보기" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0">
+                            <div class="min-w-0">
+                                <div id="image-name" class="text-xs font-semibold text-slate-800 truncate"></div>
+                                <div class="text-[11px] text-emerald-600">사진이 준비되었습니다. 아래 번역 버튼을 눌러주세요.</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="clearImage()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 shrink-0">삭제</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">또는 결과지에 보이는 용어만 눌러보세요</label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="appendTerm('L4-5')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">L4-5</button>
+                        <button type="button" onclick="appendTerm('L5-S1')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">L5-S1</button>
+                        <button type="button" onclick="appendTerm('Bulging disc (팽윤)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Bulging (팽윤)</button>
+                        <button type="button" onclick="appendTerm('Disc extrusion (탈출)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Extrusion (탈출)</button>
+                        <button type="button" onclick="appendTerm('Spinal stenosis (협착증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Stenosis (협착증)</button>
+                        <button type="button" onclick="appendTerm('Spondylolisthesis (전방전위증)')" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 bg-slate-50 hover:bg-emerald-50 transition">Spondylolisthesis (전위증)</button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="input-post" class="block text-sm font-semibold text-slate-800">직접 텍스트 입력 <span class="text-slate-400 font-normal">(영문 · 한글 · 들은 설명 모두 가능)</span></label>
+                        <button type="button" onclick="fillExamplePost()" class="text-xs font-medium text-emerald-600 hover:underline">예시 판독문 넣기</button>
+                    </div>
+                    <textarea id="input-post" rows="4"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none font-mono"
+                        placeholder="예: 의사 선생님이 4-5번 디스크가 오른쪽으로 튀어나와 신경을 누른다고 했어요. 또는 영문 판독문 붙여넣기"></textarea>
+                    <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2.5 leading-relaxed">
+                        🔒 <strong>개인정보 보호 안내:</strong> 사진 촬영 또는 입력 전 <strong>성함·주민번호·등록번호·병원명</strong>은 반드시 가리거나 지워주세요.
+                    </p>
+                </div>
+
+                <button id="btn-submit-post" onclick="handleAnalyzePost()"
+                    class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-60">
+                    <span>쉬운 말로 결과지 번역하기</span>
+                </button>
+            </div>
+
+            <div id="toast-msg" class="hidden mt-4 p-3 rounded-xl text-sm font-medium"></div>
+        </section>
+
+        <!-- 결과 출력 영역 -->
+        <section id="result-section" class="hidden fade-in">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="print-only-header hidden px-5 pt-4 pb-2 border-b border-slate-300 mb-2">
+                    <div class="text-lg font-bold text-slate-900">spinedoctor.kr — 척추 건강 요약 리포트</div>
+                    <div id="print-date" class="text-xs text-slate-500 mt-0.5"></div>
+                </div>
+
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span id="result-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">완료</span>
+                        <h3 id="result-title" class="text-sm sm:text-base font-bold text-slate-900">1분 SOAP 문진표</h3>
+                    </div>
+                    <div id="result-actions" class="flex flex-wrap items-center gap-1.5">
+                        <button id="btn-doctor-view" onclick="openDoctorView()"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm">
+                            <span id="btn-doctor-view-label">🩺 의사에게 보여주기</span>
+                        </button>
+                        <button onclick="printResult()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                            <span>🖨️ 인쇄 / PDF</span>
+                        </button>
+                        <button onclick="copyResult()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
+                            <span id="copy-text">결과 복사</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="red-flag-banner" class="hidden m-5 mb-0 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800">
+                    <div class="font-bold text-sm mb-1">🚨 즉시 응급실이나 척추 전문 병원 내원이 필요한 증상일 수 있습니다</div>
+                    <p id="red-flag-text" class="text-xs leading-relaxed text-red-700">
+                        대소변 장애, 회음부 감각 저하, 발목이나 다리의 급격한 힘 빠짐(마비) 등은 응급 신경 압박 신호일 수 있으므로 지체 없이 전문의의 진료를 받으시길 권장합니다.
+                    </p>
+                </div>
+
+                <div id="result-content" class="p-5 sm:p-6 space-y-4 text-sm text-slate-700 leading-relaxed"></div>
+
+                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 text-[11px] sm:text-xs text-slate-500">
+                    ※ 본 결과는 의학적 이해를 돕기 위한 참고용 정보이며, 정확한 진단과 치료는 반드시 전문의와 상담하세요.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white mt-auto">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500 space-y-1.5">
+            <p class="font-semibold text-slate-700">spinedoctor.kr</p>
+            <p>본 서비스는 의학적 진단을 대신하지 않으며, 일반인의 올바른 척추 건강 정보 이해를 돕습니다.</p>
         </div>
-      </div>
+    </footer>
 
-      <div id="summaryContent" class="prose-result text-sm text-slate-700 leading-relaxed"></div>
+    <!-- 의사에게 보여주기 / 큰 글씨 요약 모달 -->
+    <div id="doctor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div id="doctor-modal-header" class="px-6 py-4 bg-sky-600 text-white flex items-center justify-between">
+                <div>
+                    <div id="doctor-modal-sub" class="text-xs font-medium text-sky-100">진료실 제출용 요약</div>
+                    <h3 id="doctor-modal-title" class="text-lg font-bold">1분 증상 요약 문진표</h3>
+                </div>
+                <button onclick="closeDoctorView()" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-sm font-semibold transition">닫기 ✕</button>
+            </div>
+            <div id="doctor-modal-body" class="p-6 sm:p-8 text-base sm:text-xl text-slate-900 leading-relaxed overflow-y-auto space-y-3"></div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 text-center">spinedoctor.kr에서 정리한 핵심 요약입니다.</div>
+        </div>
+    </div>
 
-      <div class="pt-3 border-t border-slate-100 flex justify-end no-print">
-        <button type="button" onclick="resetFlow()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
-          새로운 증상 정리하기
-        </button>
-      </div>
-    </section>
+    <script>
+        let currentMode = 'pre';
+        let lastRawText = '';
+        let lastSummaryHtml = '';
+        let selectedImageBase64 = '';
+        let selectedImageMimeType = '';
 
-  </main>
-
-  <!-- Minimal Footer -->
-  <footer class="w-full max-w-2xl mx-auto px-5 py-5 text-center space-y-1 no-print">
-    <p class="text-[11px] text-slate-400">광고 없는 척추 건강 AI 도우미 · 현직 척추 전문의의 진료 경험을 바탕으로 설계되었습니다.</p>
-    <p class="text-[11px] text-slate-400">AI 답변은 의학적 진단을 대신하지 않습니다.</p>
-  </footer>
-
-  <script>
-    let mode = 'consult'; // 'consult' | 'mri'
-    let step = 0;         // 0: 부위, 1: 양상, 2: 기간, 3: 위험신호
-    let answers = { part: '', pattern: '', duration: '', redflag: '' };
-    let lastSummaryRaw = '';
-
-    const RED_FLAG_KEYWORDS = ['대소변', '소변', '대변', '마비', '힘이 안', '힘 빠', '힘빠', '발목이 안', '발목 처', '회음부', '항문'];
-
-    const STEP_DATA = [
-      {
-        key: 'part',
-        question: '어디가 불편하세요?',
-        reaction: () => '',
-        options: [
-          { label: '허리·엉덩이', value: '허리·엉덩이' },
-          { label: '목·어깨', value: '목·어깨' },
-          { label: '팔·다리 저림', value: '팔·다리 저림' },
-          { label: 'MRI·CT 결과지가 있어요', special: 'mri' }
-        ]
-      },
-      {
-        key: 'pattern',
-        question: '어떤 느낌에 가장 가까우신가요?',
-        reaction: () => `${answers.part} 쪽이 불편하시군요.`, options: () => { if (answers.part.includes('목') || answers.part.includes('어깨')) { return [ { label: '목·어깨만 뻐근하고 뭉침', value: '목·어깨만 뻐근하고 뭉침' }, { label: '날개뼈·등까지 묵직함', value: '날개뼈·등까지 묵직함' }, { label: '팔이나 손가락까지 저림', value: '팔이나 손가락까지 저림' }, { label: '고개를 젖히거나 돌릴 때 아픔', value: '고개를 젖히거나 돌릴 때 아픔' } ]; } if (answers.part.includes('저림')) { return [ { label: '한쪽 다리가 찌릿하고 당김', value: '한쪽 다리가 찌릿하고 당김' }, { label: '양쪽 다리가 저리고 무거움', value: '양쪽 다리가 저리고 무거움' }, { label: '한쪽 팔·손이 저리고 시림', value: '한쪽 팔·손이 저리고 시림' }, { label: '오래 걷거나 앉으면 심해짐', value: '오래 걷거나 앉으면 심해짐' } ]; } return [ { label: '허리만 뻐근하고 묵직함', value: '허리만 뻐근하고 묵직함' }, { label: '엉덩이·다리로 당기고 저림', value: '엉덩이·다리로 당기고 저림' }, { label: '오래 앉아 있거나 숙일 때 아픔', value: '오래 앉아 있거나 숙일 때 아픔' }, { label: '걸을 때 다리가 저려 쉬어야 함', value: '걸을 때 다리가 저려 쉬어야 함' } ]; } }, { key: 'duration', question: '언제부터 시작되셨나요?', reaction: () => `'${answers.pattern}' 증상이 있으시네요.`,
-        options: [
-          { label: '3일 이내 (갑자기 시작)', value: '3일 이내 (갑자기 시작)' },
-          { label: '1~4주 정도', value: '1~4주 정도' },
-          { label: '1~3개월 정도', value: '1~3개월 정도' },
-          { label: '3개월 이상 (만성)', value: '3개월 이상 (만성)' }
-        ]
-      },
-      {
-        key: 'redflag',
-        question: '마지막으로, 아래 증상 중 해당하는 것이 있나요?',
-        reaction: () => `${answers.duration} 되셨군요.`, options: [ { label: '없어요 (단순 통증·저림)', value: '없음' }, { label: '다리·발목이나 팔에 힘이 빠짐', value: '다리·발목이나 팔에 힘 빠짐', redflag: true }, { label: '대소변을 보기 불편하거나 새는 느낌', value: '대소변 장애 의심', redflag: true } ] } ];  function renderStep() { const data = STEP_DATA[step]; const stepView = document.getElementById('stepView'); const reactionEl = document.getElementById('reactionText'); const questionEl = document.getElementById('questionText'); const optionsContainer = document.getElementById('optionsContainer'); const progressWrap = document.getElementById('progressWrap'); const progressBar = document.getElementById('progressBar'); const stepBadge = document.getElementById('stepBadge'); const backBtn = document.getElementById('backBtn'); const resetBtn = document.getElementById('resetBtn');  document.getElementById('errorBox').classList.add('hidden'); document.getElementById('loadingView').classList.add('hidden'); document.getElementById('summaryView').classList.add('hidden'); document.getElementById('mriNotice').classList.add('hidden'); stepView.classList.remove('hidden');  const reaction = data.reaction(); if (reaction) { reactionEl.textContent = reaction; reactionEl.classList.remove('hidden'); } else { reactionEl.classList.add('hidden'); }  questionEl.textContent = data.question; stepBadge.textContent = step > 0 ? `${step + 1} / ${STEP_DATA.length}` : '';  if (step > 0) { progressWrap.classList.remove('hidden'); progressBar.style.width = `${((step + 1) / STEP_DATA.length) * 100}%`;
-        backBtn.classList.remove('hidden');
-        resetBtn.classList.remove('hidden');
-      } else {
-        progressWrap.classList.add('hidden');
-        backBtn.classList.add('hidden');
-        resetBtn.classList.add('hidden');
-      }
-
-      const opts = typeof data.options === 'function' ? data.options() : data.options;
-      optionsContainer.innerHTML = '';
-      opts.forEach(item => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        if (item.special === 'mri') {
-          btn.className = 'px-4 py-2.5 rounded-full text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition shadow-sm cursor-pointer';
-        } else if (item.redflag) {
-          btn.className = 'px-4 py-2.5 rounded-full text-sm font-medium bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 transition shadow-sm cursor-pointer';
-        } else {
-          btn.className = 'px-4 py-2.5 rounded-full text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:border-sky-400 hover:text-sky-700 hover:bg-sky-50 transition shadow-sm cursor-pointer';
-        }
-        btn.textContent = item.label;
-        btn.onclick = () => {
-          if (item.special === 'mri') startMriMode();
-          else selectAnswer(item.value, item.redflag);
+        // 문진 에이전트 상태
+        let intakeMessages = [];
+        let collectedSlots = {
+            onset: null,
+            location: null,
+            character: null,
+            aggravating_relieving: null,
+            neuro_red_flags: null,
+            history_treatment: null
         };
-        optionsContainer.appendChild(btn);
-      });
+        let isIntakeLoading = false;
 
-      document.getElementById('userInput').value = '';
-      document.getElementById('userInput').rows = 2;
-      document.getElementById('userInput').placeholder = '위에서 고르시거나, 직접 적어주셔도 됩니다';
-      document.getElementById('helperHint').textContent = '선택지를 누르면 바로 다음 질문으로 넘어갑니다.';
+        function switchMode(mode) {
+            currentMode = mode;
+            const tabPre = document.getElementById('tab-pre');
+            const tabPost = document.getElementById('tab-post');
+            const formPre = document.getElementById('form-pre');
+            const formPost = document.getElementById('form-post');
+            hideToast();
+            document.getElementById('result-section').classList.add('hidden');
 
-      stepView.classList.remove('fade-slide');
-      void stepView.offsetWidth;
-      stepView.classList.add('fade-slide');
-    }
+            if (mode === 'pre') {
+                tabPre.className = 'text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-sky-500 shadow-sm ring-1 ring-sky-500/20';
+                tabPost.className = 'text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-slate-200 hover:border-slate-300';
+                formPre.classList.remove('hidden');
+                formPost.classList.add('hidden');
+            } else {
+                tabPost.className = 'text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-emerald-500 shadow-sm ring-1 ring-emerald-500/20';
+                tabPre.className = 'text-left p-4 sm:p-5 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-white border-slate-200 hover:border-slate-300';
+                formPost.classList.remove('hidden');
+                formPre.classList.add('hidden');
+            }
+        }
 
-    function selectAnswer(value, isRedFlag = false) {
-      const key = STEP_DATA[step].key;
-      answers[key] = value;
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
 
-      if (isRedFlag || RED_FLAG_KEYWORDS.some(k => value.includes(k))) {
-        document.getElementById('redFlagBanner').classList.remove('hidden');
-      }
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.className = 'mt-4 p-3 rounded-xl text-sm font-medium bg-red-50 text-red-700 border border-red-200';
+            toast.classList.remove('hidden');
+        }
+        function hideToast() { document.getElementById('toast-msg').classList.add('hidden'); }
 
-      if (step < STEP_DATA.length - 1) {
-        step++;
-        renderStep();
-      } else {
-        generateSummary();
-      }
-    }
+        // ---------- 문진 에이전트 로직 ----------
+        function updateProgress() {
+            const keys = Object.keys(collectedSlots);
+            const filled = keys.filter(k => collectedSlots[k] && String(collectedSlots[k]).trim() !== '' && collectedSlots[k] !== 'null').length;
+            const pct = Math.round((filled / keys.length) * 100);
+            document.getElementById('intake-progress-text').textContent = `${filled} / ${keys.length} 항목`;
+            document.getElementById('intake-progress-bar').style.width = `${pct}%`;
+        }
 
-    function submitCustomInput() {
-      const text = document.getElementById('userInput').value.trim();
-      if (!text) return;
+        function appendChatBubble(role, text) {
+            const log = document.getElementById('chat-log');
+            const wrapper = document.createElement('div');
+            if (role === 'user') {
+                wrapper.className = 'flex justify-end fade-in';
+                wrapper.innerHTML = `<div class="bg-sky-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed max-w-[85%]">${escapeHtml(text)}</div>`;
+            } else {
+                wrapper.className = 'flex items-start gap-2.5 fade-in';
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-sm shrink-0">🩺</div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-800 leading-relaxed max-w-[85%]">${escapeHtml(text).replace(/\n/g, '<br>')}</div>
+                `;
+            }
+            log.appendChild(wrapper);
+            log.scrollTop = log.scrollHeight;
+        }
 
-      if (mode === 'mri') {
-        runMriTranslation(text);
-        return;
-      }
+        function renderQuickReplies(replies) {
+            const wrap = document.getElementById('quick-replies');
+            wrap.innerHTML = '';
+            if (!Array.isArray(replies) || replies.length === 0) return;
+            replies.forEach(r => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 transition';
+                btn.textContent = r;
+                btn.onclick = () => sendIntake(r);
+                wrap.appendChild(btn);
+            });
+        }
 
-      selectAnswer(text, false);
-    }
+        function resetIntake() {
+            intakeMessages = [];
+            collectedSlots = { onset: null, location: null, character: null, aggravating_relieving: null, neuro_red_flags: null, history_treatment: null };
+            updateProgress();
+            document.getElementById('chat-log').innerHTML = `
+                <div class="flex items-start gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-sm shrink-0">🩺</div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-800 leading-relaxed max-w-[85%]">
+                        안녕하세요! 병원 가기 전 <strong>1분 문진</strong>을 도와드릴게요.<br>
+                        지금 <strong>어디가 가장 불편하신가요?</strong>
+                    </div>
+                </div>`;
+            renderQuickReplies(['허리가 아파요', '목·어깨가 아파요', '엉덩이·다리가 저려요', '팔·손이 저려요']);
+            document.getElementById('result-section').classList.add('hidden');
+            hideToast();
+        }
 
-    function handleKeyDown(e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        submitCustomInput();
-      }
-    }
+        function handleIntakeSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('intake-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            sendIntake(text);
+        }
 
-    function goBack() {
-      if (mode === 'mri') {
-        resetFlow();
-        return;
-      }
-      if (step > 0) {
-        step--;
-        renderStep();
-      }
-    }
+        async function sendIntake(userText) {
+            if (isIntakeLoading) return;
+            hideToast();
+            isIntakeLoading = true;
+            document.getElementById('intake-send-btn').disabled = true;
 
-    function startMriMode() {
-      mode = 'mri';
-      document.getElementById('reactionText').classList.add('hidden');
-      document.getElementById('questionText').textContent = 'MRI나 CT 판독문 내용을 붙여넣어 주세요.';
-      document.getElementById('optionsContainer').innerHTML = '';
-      document.getElementById('mriNotice').classList.remove('hidden');
-      document.getElementById('progressWrap').classList.add('hidden');
-      document.getElementById('backBtn').classList.remove('hidden');
-      document.getElementById('resetBtn').classList.remove('hidden');
-      document.getElementById('stepBadge').textContent = '판독 번역';
-      document.getElementById('userInput').rows = 4;
-      document.getElementById('userInput').placeholder = '예: L4-5 disc extrusion, right foraminal stenosis...';
-      document.getElementById('helperHint').textContent = '영문·한글 판독 용어를 쉽게 풀어드립니다.';
-      document.getElementById('userInput').focus();
-    }
+            intakeMessages.push({ role: 'user', content: userText });
+            appendChatBubble('user', userText);
+            renderQuickReplies([]);
 
-    function resetFlow() {
-      mode = 'consult';
-      step = 0;
-      answers = { part: '', pattern: '', duration: '', redflag: '' };
-      lastSummaryRaw = '';
-      document.getElementById('redFlagBanner').classList.add('hidden');
-      renderStep();
-    }
+            // 로딩 말풍선
+            const log = document.getElementById('chat-log');
+            const loadingEl = document.createElement('div');
+            loadingEl.className = 'flex items-center gap-2 text-xs text-slate-500 pl-10';
+            loadingEl.innerHTML = `<div class="spinner-dark"></div><span>답변을 정리하고 있습니다...</span>`;
+            log.appendChild(loadingEl);
+            log.scrollTop = log.scrollHeight;
 
-    async function callApi(systemPrompt, userMessage) {
-      const res = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemPrompt,
-          userMessage,
-          message: userMessage,
-          text: userMessage,
-          prompt: `${systemPrompt}\n\n${userMessage}`
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.');
-      return data.text || data.result || data.answer || '';
-    }
+            try {
+                const res = await fetch('/api/intake', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: intakeMessages, collectedSlots })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-    async function generateSummary() {
-      document.getElementById('stepView').classList.add('hidden');
-      document.getElementById('progressWrap').classList.add('hidden');
-      document.getElementById('loadingMessage').textContent = '응답하신 내용을 1분 문진표로 정리하고 있어요...';
-      document.getElementById('loadingView').classList.remove('hidden');
+                loadingEl.remove();
+                if (data.collected_slots) {
+                    collectedSlots = { ...collectedSlots, ...data.collected_slots };
+                    updateProgress();
+                }
 
-      const userMessage = `불편한 부위: ${answers.part}\n증상 양상: ${answers.pattern}\n시작 시점/기간: ${answers.duration}\n위험 신호(마비/대소변): ${answers.redflag}`;
+                const assistantMsg = data.assistant_message || '계속해서 증상을 알려주세요.';
+                intakeMessages.push({ role: 'assistant', content: assistantMsg });
+                appendChatBubble('assistant', assistantMsg);
 
-      const systemPrompt = `당신은 객관적이고 친절한 척추 건강 AI 도우미 'spinedoctor.kr'입니다.
-환자가 선택한 4가지 문진 결과를 바탕으로, 진료실에 가져갈 수 있는 깔끔한 정리 카드를 작성하세요.
+                if (data.status === 'red_flag_stop') {
+                    renderRedFlagResult(assistantMsg);
+                    renderQuickReplies([]);
+                } else if (data.status === 'complete' && data.soap_summary) {
+                    renderSoapResult(data.soap_summary);
+                    renderQuickReplies([]);
+                } else {
+                    renderQuickReplies(data.quick_replies || []);
+                }
+            } catch (err) {
+                loadingEl.remove();
+                showToast(err.message || '문진 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            } finally {
+                isIntakeLoading = false;
+                document.getElementById('intake-send-btn').disabled = false;
+            }
+        }
 
-[원칙]
-1. 특정 질환을 확정 진단하지 마세요. ("~의 가능성이 있습니다" 표현 사용)
-2. 만약 사용자가 부위/양상 대신 '허리디스크', '협착증' 같은 진단명을 적었다면, 실제 증상을 함께 확인해야 한다고 부드럽게 안내하세요.
-3. 대소변 장애, 힘 빠짐이 '있음/의심'인 경우 맨 위에 즉시 응급실/전문의 진료를 권장하세요.
-4. 특정 병원, 시술, 수술을 광고하지 마세요.
+        function renderRedFlagResult(msg) {
+            const section = document.getElementById('result-section');
+            document.getElementById('red-flag-banner').classList.remove('hidden');
+            document.getElementById('red-flag-text').textContent = msg;
+            document.getElementById('result-badge').className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700';
+            document.getElementById('result-badge').textContent = '응급 확인';
+            document.getElementById('result-title').textContent = '즉시 진료 권장 안내';
+            document.getElementById('result-content').innerHTML = `
+                <div class="p-4 rounded-xl bg-red-50/60 border border-red-100 text-sm text-slate-800 leading-relaxed">
+                    ${escapeHtml(msg).replace(/\n/g, '<br>')}
+                </div>`;
+            lastRawText = msg;
+            lastSummaryHtml = `<p class="font-bold text-red-700">응급 내원 권장</p><p>${escapeHtml(msg)}</p>`;
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
 
-[출력 형식]
-반드시 아래 4가지 항목으로 간결하게 마크다운으로 작성하세요.
+        function renderSoapResult(s) {
+            const section = document.getElementById('result-section');
+            document.getElementById('red-flag-banner').classList.add('hidden');
+            document.getElementById('result-badge').className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700';
+            document.getElementById('result-badge').textContent = '문진 완료';
+            document.getElementById('result-title').textContent = '1분 SOAP 문진표';
+            document.getElementById('btn-doctor-view').className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm';
+            document.getElementById('btn-doctor-view-label').textContent = '🩺 의사에게 보여주기';
+            document.getElementById('doctor-modal-header').className = 'px-6 py-4 bg-sky-600 text-white flex items-center justify-between';
+            document.getElementById('doctor-modal-sub').textContent = '진료실 제출용 SOAP 요약';
+            document.getElementById('doctor-modal-title').textContent = '1분 증상 요약 문진표';
 
-### 1. 🩺 진료실 1분 요약 문진표 (의사에게 보여주기)
-- 불편한 부위:
-- 증상 양상:
-- 지속 기간:
-- 위험 신호(힘 빠짐/대소변):
+            const items = [
+                ['주 호소 (C.C)', s.chief_complaint],
+                ['발병 시점 / 기전 (Onset)', s.onset],
+                ['통증 부위 및 방사통', s.location_radiation],
+                ['양상 및 강도 (NRS)', s.character_nrs],
+                ['악화 · 완화 요인', s.aggravating_relieving],
+                ['응급 신경 증상 (Red Flag)', s.red_flags],
+                ['기저질환 · 이전 치료', s.history_treatment]
+            ];
 
-### 2. 💡 생각해 볼 수 있는 원인
-- 가능성 있는 원인을 2~3가지로 쉬운 말로 설명
+            const rowsHtml = items.map(([label, val]) => `
+                <div class="flex flex-col sm:flex-row sm:gap-3 py-2 border-b border-slate-100 last:border-none">
+                    <div class="text-xs font-bold text-slate-500 sm:w-40 shrink-0">${label}</div>
+                    <div class="text-sm text-slate-900 font-medium">${escapeHtml(val || '미확인')}</div>
+                </div>`).join('');
 
-### 3. ⚠️ 꼭
+            const qHtml = (s.suggested_questions || []).map(q => `<li class="ml-4 list-disc">${escapeHtml(q)}</li>`).join('');
+
+            document.getElementById('result-content').innerHTML = `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">${rowsHtml}</div>
+                ${qHtml ? `<div class="p-4 rounded-xl bg-sky-50/60 border border-sky-100"><h4 class="font-bold text-sky-900 text-sm mb-2">❓ 진료실에서 물어볼 추천 질문</h4><ul class="space-y-1 text-sm text-slate-800">${qHtml}</ul></div>` : ''}
+            `;
+
+            lastSummaryHtml = items.map(([label, val]) => `<p class="pl-3 border-l-4 border-sky-500"><span class="text-slate-500 text-sm block">${label}</span><strong>${escapeHtml(val || '미확인')}</strong></p>`).join('');
+            lastRawText = items.map(([l, v]) => `- ${l}: ${v || '미확인'}`).join('\n');
+
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ---------- 결과지 번역 로직 (기존 유지) ----------
+        function appendTerm(term) {
+            const input = document.getElementById('input-post');
+            input.value = input.value.trim() ? `${input.value.trim()}, ${term}` : term;
+            input.focus();
+        }
+        function fillExamplePost() {
+            document.getElementById('input-post').value = 'L4-5 disc extrusion, right paracentral zone, causing mild to moderate compression of the right L5 nerve root. L5-S1 mild bulging disc without significant neural compression.';
+        }
+        function handleImageSelect(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) return showToast('이미지 파일만 올릴 수 있습니다.');
+            if (file.size > 5 * 1024 * 1024) return showToast('이미지 용량은 5MB 이하로 올려주세요.');
+            const reader = new FileReader();
+            reader.onload = e => {
+                selectedImageMimeType = file.type;
+                selectedImageBase64 = e.target.result.split(',')[1];
+                document.getElementById('image-preview').src = e.target.result;
+                document.getElementById('image-name').textContent = file.name;
+                document.getElementById('image-preview-wrap').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearImage() {
+            selectedImageBase64 = ''; selectedImageMimeType = '';
+            document.getElementById('image-upload').value = '';
+            document.getElementById('image-preview-wrap').classList.add('hidden');
+        }
+        function formatInlineMarkdown(rawLine) {
+            return escapeHtml(rawLine)
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+                .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<strong class="font-semibold text-slate-900">$2</strong>');
+        }
+        async function handleAnalyzePost() {
+            hideToast();
+            const rawInput = document.getElementById('input-post').value.trim();
+            if (!rawInput && !selectedImageBase64) return showToast('판독지 사진을 올리거나 내용을 입력해 주세요.');
+            const btn = document.getElementById('btn-submit-post');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<div class="spinner"></div><span>${selectedImageBase64 ? '판독지 사진을 읽는 중...' : '쉬운 말로 번역하는 중...'}</span>`;
+
+            const systemPrompt = `당신은 어려운 의학 판독문을 쉽게 풀어주는 'spinedoctor.kr'입니다. 강조는 반드시 **굵게**만 사용하고 아래 4가지 '### ' 제목으로만 간결하게 답하세요.
+### 1. 📝 한 줄 핵심 요약
+### 2. 🔍 용어별 쉬운 해설
+### 3. 🧭 이 결과가 의미하는 것
+### 4. ❓ 다음 진료 때 물어볼 질문`;
+
+            try {
+                const payload = { systemPrompt, userQuery: rawInput };
+                if (selectedImageBase64) { payload.imageBase64 = selectedImageBase64; payload.imageMimeType = selectedImageMimeType; }
+                const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+                lastRawText = data.text;
+                const section = document.getElementById('result-section');
+                document.getElementById('red-flag-banner').classList.toggle('hidden', !data.isRedFlag);
+                document.getElementById('result-badge').className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+                document.getElementById('result-badge').textContent = '진료 후';
+                document.getElementById('result-title').textContent = '검사 결과지 쉬운 번역';
+                document.getElementById('btn-doctor-view').className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm';
+                document.getElementById('btn-doctor-view-label').textContent = '🔍 큰 글씨로 요약 보기';
+                document.getElementById('doctor-modal-header').className = 'px-6 py-4 bg-emerald-600 text-white flex items-center justify-between';
+                document.getElementById('doctor-modal-sub').textContent = '검사 결과지 핵심 요약';
+                document.getElementById('doctor-modal-title').textContent = '한 줄로 이해하는 결과지';
+
+                const blocks = data.text.split(/(?=^### )/gm).map(b => b.trim()).filter(Boolean);
+                lastSummaryHtml = (blocks[0] || data.text).split('\n').slice(1).map(l => l.trim() ? `<p class="pl-3 border-l-4 border-emerald-500">${formatInlineMarkdown(l.replace(/^[-*]\s+/, ''))}</p>` : '').join('');
+                document.getElementById('result-content').innerHTML = blocks.map(b => {
+                    const lines = b.split('\n');
+                    const h = lines[0].replace(/^###\s*/, '').trim();
+                    const body = lines.slice(1).map(l => /^[-*]\s+/.test(l.trim()) ? `<li class="ml-4 list-disc">${formatInlineMarkdown(l.replace(/^[-*]\s+/, ''))}</li>` : (l.trim() ? `<p class="mb-1.5">${formatInlineMarkdown(l)}</p>` : '')).join('');
+                    return `<div class="p-4 rounded-xl bg-slate-50/80 border border-slate-100"><h4 class="font-bold text-slate-900 mb-2">${h}</h4><div class="space-y-1 text-sm">${body}</div></div>`;
+                }).join('');
+                section.classList.remove('hidden');
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err) {
+                showToast(err.message || '번역 중 오류가 발생했습니다.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+
+        function openDoctorView() {
+            if (!lastSummaryHtml) return;
+            document.getElementById('doctor-modal-body').innerHTML = lastSummaryHtml;
+            document.getElementById('doctor-modal').classList.remove('hidden');
+        }
+        function closeDoctorView() { document.getElementById('doctor-modal').classList.add('hidden'); }
+        function printResult() {
+            document.getElementById('print-date').textContent = `출력 일시: ${new Date().toLocaleString('ko-KR')}`;
+            window.print();
+        }
+        function copyResult() {
+            if (!lastRawText) return;
+            const t = document.createElement('textarea'); t.value = lastRawText;
+            document.body.appendChild(t); t.select();
+            try {
+                document.execCommand('copy');
+                document.getElementById('copy-text').textContent = '복사됨!';
+                setTimeout(() => { document.getElementById('copy-text').textContent = '결과 복사'; }, 2000);
+            } catch (e) { showToast('복사에 실패했습니다.'); }
+            document.body.removeChild(t);
+        }
+    </script>
+</body>
+</html>

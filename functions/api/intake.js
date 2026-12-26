@@ -35,16 +35,24 @@ ${JSON.stringify(collectedSlots, null, 2)}
 2. 환자가 이미 말한 정보는 절대 다시 묻지 말고 collected_slots에 즉시 반영하세요.
 3. 필수 슬롯 6가지:
    - onset (발병 시점 및 기전)
-   - location (주 통증 부위 및 방사통)
-   - character (통증 양상 및 NRS 0~10 점수)
+   - location (주 통증 부위 및 '다리/팔 쪽 방사통 유무' 반드시 포함)
+   - character (통증 양상 및 'NRS 0~10점 통증 강도' 반드시 포함)
    - aggravating_relieving (악화·완화 자세)
    - neuro_red_flags (대소변 장애, 회음부 감각 저하, 발목·다리 힘 빠짐)
-   - history_treatment (기저질환·이전 치료 이력)
-4. 우선순위: onset, location, neuro_red_flags를 가장 먼저 파악하세요.
-5. 응급 신호 판정: 대화 중 대소변 장애, 회음부 감각 저하, 발목·다리 근력 저하(하수족 등)가 '실제로 있다'고 확인되면 즉시 status를 "red_flag_stop"으로 설정하고 assistant_message에 응급실·척추 전문의 즉시 내원 안내를 작성하세요.
-6. "없어요", "정상이에요" 같은 부정 표현은 red_flag_stop으로 처리하지 말고 neuro_red_flags에 "없음"으로 기록하세요.
-7. quick_replies에는 환자가 한 번의 터치로 답할 수 있는 짧고 명확한 선택지 3~4개를 항상 제공하세요.
-8. 모든 핵심 슬롯이 채워졌거나 사용자 발화가 6회 이상 진행되었으면 status를 "complete"로 설정하고 soap_summary를 작성하세요.
+   - history_treatment (기저질환·이전 수술/시술/치료 이력)
+4. 조기 완료 금지:
+   - '방사통 유무(location)', 'NRS 통증 점수(character)', '응급 신경 증상(neuro_red_flags)' 중 하나라도 아직 확인되지 않았다면 절대 status를 "complete"로 끝내지 말고 다음 질문으로 꼭 물어보세요.
+   - 사용자 발화가 8회 이상이 된 경우에만 미확인 항목이 있어도 "complete"로 마무리할 수 있습니다.
+5. 응급 신호 판정:
+   - 대화 중 대소변 장애, 회음부 감각 저하, 발목·다리 근력 저하(하수족 등)가 '실제로 있다'고 확인되면 즉시 status를 "red_flag_stop"으로 설정하고 assistant_message에 응급실·척추 전문의 즉시 내원 안내를 작성하세요.
+   - "없어요", "정상이에요" 같은 부정 표현은 red_flag_stop으로 처리하지 말고 neuro_red_flags에 "없음"으로 기록하세요.
+6. quick_replies에는 환자가 한 번의 터치로 답할 수 있는 짧고 명확한 선택지 3~4개를 항상 제공하세요.
+   - 예: NRS를 물을 때는 ["1~3점 (약함)", "4~6점 (중간)", "7~8점 (심함)", "9~10점 (매우 심함)"]
+
+[soap_summary 작성 규칙]
+- suggested_questions는 AI가 환자에게 묻는 질문이 아니라, **환자가 진료실에서 의사에게 직접 물어볼 질문 말투**로 작성하세요.
+  - 좋은 예: "이전 수술·시술 부위와 이번 통증이 관련이 있을까요?", "정밀 검사(MRI 등)가 필요한 단계일까요?", "진통제 외에 집에서 피해야 할 자세나 운동이 있을까요?"
+  - 나쁜 예: "이전 수술 이후 관리는 어떻게 진행하셨나요?", "다리 쪽으로 뻗치는 방사통은 없나요?"
 
 [반드시 아래 JSON 형식으로만 응답하세요]
 {
@@ -62,12 +70,12 @@ ${JSON.stringify(collectedSlots, null, 2)}
   "soap_summary": {
     "chief_complaint": "주 호소 한 줄 요약",
     "onset": "발병 시점/기전",
-    "location_radiation": "통증 부위 및 방사통",
-    "character_nrs": "양상 및 통증 강도",
+    "location_radiation": "통증 부위 및 방사통 유무",
+    "character_nrs": "양상 및 통증 강도(NRS)",
     "aggravating_relieving": "악화·완화 요인",
     "red_flags": "응급 신경 증상 유무",
     "history_treatment": "기저질환·이전 치료",
-    "suggested_questions": ["진료실 추천 질문 1", "추천 질문 2", "추천 질문 3"]
+    "suggested_questions": ["환자가 의사에게 물어볼 질문 1", "질문 2", "질문 3"]
   }
 }
 ※ status가 "complete"가 아닐 때는 soap_summary를 null로 반환하세요.`;

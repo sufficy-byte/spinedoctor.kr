@@ -1,0 +1,131 @@
+/**
+ * Cloudflare Pages Functions: /api/intake
+ * 척추 신경외과 초진 전 멀티턴 문진 에이전트 (Structured JSON Output)
+ */
+
+export async function onRequestPost(context) {
+    const { request, env } = context;
+
+    const apiKey = env.GEMINI_API_KEY;
+    if (!apiKey) {
+        return new Response(
+            JSON.stringify({ error: '서버에 GEMINI_API_KEY 환경변수가 설정되지 않았습니다.' }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } }
+        );
+    }
+
+    try {
+        const body = await request.json();
+        const { messages = [], collectedSlots = {} } = body;
+
+        if (!Array.isArray(messages) || messages.length === 0) {
+            return new Response(
+                JSON.stringify({ error: '대화 내역이 비어 있습니다.' }),
+                { status: 400, headers: { 'Content-Type': 'application/json' } }
+            );
+        }
+
+        const systemPrompt = `당신은 척추 신경외과 초진 전 환자를 문진하는 AI 에이전트 'spinedoctor.kr'입니다.
+
+[현재까지 파악된 문진 슬롯]
+${JSON.stringify(collectedSlots, null, 2)}
+
+[문진 진행 원칙]
+1. 한 번에 반드시 '단 1개의 질문'만 쉽고 친절한 한국어로 하세요.
+2. 환자가 이미 말한 정보는 절대 다시 묻지 말고 collected_slots에 즉시 반영하세요.
+3. 필수 슬롯 6가지:
+   - onset (발병 시점 및 기전)
+   - location (주 통증 부위 및 방사통)
+   - character (통증 양상 및 NRS 0~10 점수)
+   - aggravating_relieving (악화·완화 자세)
+   - neuro_red_flags (대소변 장애, 회음부 감각 저하, 발목·다리 힘 빠짐)
+   - history_treatment (기저질환·이전 치료 이력)
+4. 우선순위: onset, location, neuro_red_flags를 가장 먼저 파악하세요.
+5. 응급 신호 판정: 대화 중 대소변 장애, 회음부 감각 저하, 발목·다리 근력 저하(하수족 등)가 '실제로 있다'고 확인되면 즉시 status를 "red_flag_stop"으로 설정하고 assistant_message에 응급실·척추 전문의 즉시 내원 안내를 작성하세요.
+6. "없어요", "정상이에요" 같은 부정 표현은 red_flag_stop으로 처리하지 말고 neuro_red_flags에 "없음"으로 기록하세요.
+7. quick_replies에는 환자가 한 번의 터치로 답할 수 있는 짧고 명확한 선택지 3~4개를 항상 제공하세요.
+8. 모든 핵심 슬롯이 채워졌거나 사용자 발화가 6회 이상 진행되었으면 status를 "complete"로 설정하고 soap_summary를 작성하세요.
+
+[반드시 아래 JSON 형식으로만 응답하세요]
+{
+  "status": "in_progress" | "red_flag_stop" | "complete",
+  "collected_slots": {
+    "onset": "string or null",
+    "location": "string or null",
+    "character": "string or null",
+    "aggravating_relieving": "string or null",
+    "neuro_red_flags": "string or null",
+    "history_treatment": "string or null"
+  },
+  "assistant_message": "환자에게 보낼 다음 질문 또는 완료/응급 안내 메시지",
+  "quick_replies": ["선택지1", "선택지2", "선택지3"],
+  "soap_summary": {
+    "chief_complaint": "주 호소 한 줄 요약",
+    "onset": "발병 시점/기전",
+    "location_radiation": "통증 부위 및 방사통",
+    "character_nrs": "양상 및 통증 강도",
+    "aggravating_relieving": "악화·완화 요인",
+    "red_flags": "응급 신경 증상 유무",
+    "history_treatment": "기저질환·이전 치료",
+    "suggested_questions": ["진료실 추천 질문 1", "추천 질문 2", "추천 질문 3"]
+  }
+}
+※ status가 "complete"가 아닐 때는 soap_summary를 null로 반환하세요.`;
+
+        const contents = messages.map(m => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: String(m.content || '') }]
+        }));
+
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+            contents,
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            generationConfig: {
+                temperature: 0.2,
+                responseMimeType: 'application/json'
+            }
+        };
+
+        const apiResponse = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!apiResponse.ok) {
+            const errText = await apiResponse.text();
+            const message = apiResponse.status === 429
+                ? '요청이 많아 잠시 지연되고 있습니다. 1분 뒤 다시 시도해 주세요.'
+                : `AI 서버 응답 오류 (${apiResponse.status})`;
+            return new Response(
+                JSON.stringify({ error: message, detail: errText }),
+                { status: apiResponse.status, headers: { 'Content-Type': 'application/json' } }
+            );
+        }
+
+        const result = await apiResponse.json();
+        const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+
+        let parsed;
+        try {
+            parsed = JSON.parse(rawText);
+        } catch (e) {
+            return new Response(
+                JSON.stringify({ error: '문진 응답 형식을 해석하지 못했습니다. 다시 시도해 주세요.', detail: rawText }),
+                { status: 500, headers: { 'Content-Type': 'application/json' } }
+            );
+        }
+
+        return new Response(
+            JSON.stringify(parsed),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+    } catch (err) {
+        return new Response(
+            JSON.stringify({ error: '요청 처리 중 오류가 발생했습니다.', detail: err.message }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } }
+        );
+    }
+}

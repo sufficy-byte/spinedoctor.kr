@@ -60,8 +60,8 @@
     <main class="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
 
         <section id="hero-section" class="text-center mb-8">
-            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">
-                병원 가기 전엔 <span class="text-sky-600">AI 문진 에이전트</span>,<br class="sm:hidden" />
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3 leading-snug break-keep">
+                병원 가기 전엔 <span class="text-sky-600">AI 문진 에이전트</span>,<br />
                 다녀온 뒤엔 <span class="text-emerald-600">결과지 쉬운 번역</span>
             </h2>
             <p class="text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
@@ -111,7 +111,6 @@
 
                 <!-- 채팅 내역 -->
                 <div id="chat-log" class="space-y-3 max-h-[380px] overflow-y-auto pr-1 mb-4">
-                    <!-- 초기 인사말 -->
                     <div class="flex items-start gap-2.5">
                         <div class="w-8 h-8 rounded-full bg-sky-100 text-sky-600 flex items-center justify-center text-sm shrink-0">🩺</div>
                         <div class="bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-slate-800 leading-relaxed max-w-[85%]">
@@ -212,10 +211,10 @@
                     <div id="result-actions" class="flex flex-wrap items-center gap-1.5">
                         <button id="btn-doctor-view" onclick="openDoctorView()"
                             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm">
-                            <span id="btn-doctor-view-label">🩺 의사에게 보여주기</span>
+                            <span id="btn-doctor-view-label">의사에게 보여주기</span>
                         </button>
                         <button onclick="printResult()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
-                            <span>🖨️ 인쇄 / PDF</span>
+                            <span>인쇄 / PDF</span>
                         </button>
                         <button onclick="copyResult()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition shadow-sm">
                             <span id="copy-text">결과 복사</span>
@@ -391,7 +390,6 @@
             appendChatBubble('user', userText);
             renderQuickReplies([]);
 
-            // 로딩 말풍선
             const log = document.getElementById('chat-log');
             const loadingEl = document.createElement('div');
             loadingEl.className = 'flex items-center gap-2 text-xs text-slate-500 pl-10';
@@ -460,7 +458,7 @@
             document.getElementById('result-badge').textContent = '문진 완료';
             document.getElementById('result-title').textContent = '1분 SOAP 문진표';
             document.getElementById('btn-doctor-view').className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm';
-            document.getElementById('btn-doctor-view-label').textContent = '🩺 의사에게 보여주기';
+            document.getElementById('btn-doctor-view-label').textContent = '의사에게 보여주기';
             document.getElementById('doctor-modal-header').className = 'px-6 py-4 bg-sky-600 text-white flex items-center justify-between';
             document.getElementById('doctor-modal-sub').textContent = '진료실 제출용 SOAP 요약';
             document.getElementById('doctor-modal-title').textContent = '1분 증상 요약 문진표';
@@ -485,7 +483,7 @@
 
             document.getElementById('result-content').innerHTML = `
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">${rowsHtml}</div>
-                ${qHtml ? `<div class="p-4 rounded-xl bg-sky-50/60 border border-sky-100"><h4 class="font-bold text-sky-900 text-sm mb-2">❓ 진료실에서 물어볼 추천 질문</h4><ul class="space-y-1 text-sm text-slate-800">${qHtml}</ul></div>` : ''}
+                ${qHtml ? `<div class="p-4 rounded-xl bg-sky-50/60 border border-sky-100"><h4 class="font-bold text-sky-900 text-sm mb-2">진료실에서 물어볼 추천 질문</h4><ul class="space-y-1 text-sm text-slate-800">${qHtml}</ul></div>` : ''}
             `;
 
             lastSummaryHtml = items.map(([label, val]) => `<p class="pl-3 border-l-4 border-sky-500"><span class="text-slate-500 text-sm block">${label}</span><strong>${escapeHtml(val || '미확인')}</strong></p>`).join('');
@@ -495,7 +493,7 @@
             section.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // ---------- 결과지 번역 로직 (기존 유지) ----------
+        // ---------- 결과지 번역 로직 ----------
         function appendTerm(term) {
             const input = document.getElementById('input-post');
             input.value = input.value.trim() ? `${input.value.trim()}, ${term}` : term;
@@ -558,7 +556,7 @@
                 document.getElementById('result-badge').textContent = '진료 후';
                 document.getElementById('result-title').textContent = '검사 결과지 쉬운 번역';
                 document.getElementById('btn-doctor-view').className = 'inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm';
-                document.getElementById('btn-doctor-view-label').textContent = '🔍 큰 글씨로 요약 보기';
+                document.getElementById('btn-doctor-view-label').textContent = '큰 글씨로 요약 보기';
                 document.getElementById('doctor-modal-header').className = 'px-6 py-4 bg-emerald-600 text-white flex items-center justify-between';
                 document.getElementById('doctor-modal-sub').textContent = '검사 결과지 핵심 요약';
                 document.getElementById('doctor-modal-title').textContent = '한 줄로 이해하는 결과지';
